@@ -1,39 +1,41 @@
-// Improved version of SmartMoneyWatchdog.mq5
+// SmartMoneyWatchdog.mq5
 
-// Validation gate for debugging
-#define DEBUG
+// Indicator settings
+input int alertLevel = 5; // Alert level
+input bool debugMode = false; // Debug mode
 
-input double threshold = 100.0;     // Threshold for alerts
-input double balance = 0.0;          // Account balance
+// M1 signal detection parameters
+input double signalThreshold = 1.5; // Threshold for signal detection
+input int swingPeriod = 14; // Period for swing detection
 
-void OnStart() {
-   ValidateInputs();
-   AlertLogic();
+//--- Buffers
+double SignalBuffer[];
+
+//+------------------------------------------------------------------+
+//| Custom Indicator Initialization Function                           |
+//+------------------------------------------------------------------+
+int OnInit() {
+    SetIndexBuffer(0, SignalBuffer);
+    return(INIT_SUCCEEDED);
 }
 
-// Function to validate inputs
-void ValidateInputs() {
-   #ifdef DEBUG
-   Print("Validating inputs...");
-   #endif
-   if (threshold <= 0) {
-       Print("Error: Threshold must be positive!");
-       return;
-   }
-   if (balance < 0) {
-       Print("Error: Balance cannot be negative!");
-       return;
-   }
-}
-
-// Corrected alert logic
-void AlertLogic() {
-   #ifdef DEBUG
-   Print("Running alert logic...");
-   #endif
-   if (balance < threshold) {
-       Print("Alert: Balance is below the threshold!");
-   } else {
-       Print("Balance is within acceptable limits.");
-   }
+//+------------------------------------------------------------------+
+//| Custom Indicator Calculation Function                              |
+//+------------------------------------------------------------------+
+int OnCalculate(const int rates_total, const int prev_calculated, const datetime &time[] , const double &open[], const double &high[], const double &low[], const double &close[], const long &tick_volume[], const long &volume[], const double &spread[]) {
+    if (rates_total < swingPeriod) return 0;
+    
+    for (int i = 1; i < rates_total; i++) {
+        // Simplified swing detection logic
+        SignalBuffer[i] = (high[i] - low[i]) > signalThreshold ? 1 : 0;
+    }
+    
+    // Immediate alert triggering
+    for (int i = 1; i < rates_total; i++) {
+        if (SignalBuffer[i] == 1 && debugMode) {
+            Alert("Signal detected on M1 timeframe");
+        }
+    }
+    
+    return(rates_total);
 }
